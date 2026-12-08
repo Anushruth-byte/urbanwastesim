@@ -93,3 +93,19 @@ def test_import_area_and_hypothetical_facility(client):
     assert client.post("/api/areas/import", json={"name": "Paris", "geojson": {
         "type": "Polygon", "coordinates": [[[2.3, 48.8], [2.31, 48.8], [2.31, 48.81], [2.3, 48.8]]]}}).status_code == 422
     assert client.delete("/api/areas/test-square").status_code == 204
+
+
+def test_optimise_endpoint_and_custom_scenario(client):
+    r = client.post("/api/optimise", json={"area": "indiranagar", "pop_size": 20, "n_gen": 10, "seed": 1})
+    assert r.status_code == 200, r.text
+    o = r.json()
+    assert o["feasible"] and o["run_id"] and len(o["solutions"]) > 0
+    best = o["solutions"][o["picks"]["balanced"]]["decision"]
+    # save a Pareto solution as custom scenario S5, then simulate it
+    put = client.put("/api/areas/indiranagar/scenarios/S5", json={"name": "Optimised (balanced)", "overrides": best})
+    assert put.status_code == 200, put.text
+    sim = client.post("/api/simulate", json={"area": "indiranagar", "persist": False}).json()
+    assert "S5" in [s["code"] for s in sim["scenarios"]]
+    assert client.put("/api/areas/indiranagar/scenarios/S99", json={"overrides": {}}).status_code == 404
+    assert client.delete("/api/areas/indiranagar/scenarios/S5").status_code == 204
+    assert client.delete("/api/areas/indiranagar/scenarios/S1").status_code == 409

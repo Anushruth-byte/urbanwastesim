@@ -1,4 +1,4 @@
-# UrbanWasteSim — Model specification (engine v0.1.0)
+# UrbanWasteSim — Model specification (engine v0.2.0)
 
 This document is the reference for the equations, assumptions and checks implemented in
 `backend/app/simulation/`. Cite this file (and the engine version) when reporting results.
@@ -62,10 +62,15 @@ revenue and recycling credits).
 ## 3. Cost (INR)
 
 ```
-cost    = C·c_coll + CI·c_comp + RI·c_rec + MI·c_proc + L·c_lf
-revenue = recycled·p_rec + composted·p_comp
-net_cost = cost − revenue
+variable = C·c_coll + CI·c_comp + RI·c_rec + MI·c_proc + L·c_lf + (SO + SR)·c_seg
+fixed    = K̂_comp·φ_comp + K̂_rec·φ_rec + K̂_proc·φ_proc        (K̂ = nameplate t/day; paid whether used or not)
+revenue  = recycled·p_rec + composted·p_comp
+net_cost = variable + fixed − revenue
 ```
+
+`c_seg` (cost per tonne arriving source-segregated) and the fixed costs `φ` (annualised capital + fixed O&M per t/day
+of capacity) were added in v0.2.0. Without them, capacity and segregation would be free, and any optimiser would
+simply choose the maximum. All are modeller assumptions.
 
 ## 4. Emissions (t CO₂e) — simplified per-tonne factors
 
@@ -110,7 +115,27 @@ are planned for Stage 3.
 | S3 | More composting capacity | composting 15 t/day |
 | S4 | Integrated strategy | segregation 70 %, collection 95 %, recycling 6, composting 15, processing 12 t/day |
 
-## 9. Tests
+## 9. Multi-objective optimisation (NSGA-II)
+
+`backend/app/simulation/optimise.py` uses pymoo's NSGA-II (Deb et al., 2002).
+
+* **Decision variables:** collection efficiency, segregation efficiency, composting, recycling and processing capacity.
+* **Bounds:** efficiencies can't fall below today's value (collection up to 100%, segregation up to 95%).
+  Capacities range from existing capacity up to the final-year daily generation of the stream they serve.
+* **Objectives (minimised, horizon totals):** net cost, landfill and net emissions.
+* **Constraints:** every evaluation runs the full engine, so the mass balance, non-negativity and the capacity and
+  material limits hold for every solution. Two optional constraints: cumulative landfill ≤ allocation, and
+  net cost ≤ baseline × (1 + budget %).
+* **Defaults:** population 80, 80 generations, seed 1 (6,400 evaluations, < 1 s).
+* **Outputs:** the non-dominated set; four picks (cheapest, least landfill, least emissions, and *balanced*, the
+  solution nearest the ideal point after min–max normalisation); the normalised hypervolume (reference point
+  1.1³); and, for each built-in scenario, how many Pareto solutions dominate it.
+* Runs are stored in `optimisation_runs` with their full inputs, so they are reproducible from the seed.
+
+Limitation: the landfill objective doesn't count uncollected waste. The lower bound on collection stops the
+optimiser making collection worse than today, but it has no incentive to raise collection except through emissions.
+
+## 10. Tests
 
 `backend/tests/test_engine.py` checks the generation formula, compounding, the mass balance (including 500
 random parameter draws), the capacity constraints, input rejection, the monotonic response to segregation,

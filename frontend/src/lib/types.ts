@@ -75,7 +75,7 @@ export type Flows = Record<
   | 'generated' | 'collected' | 'uncollected' | 'segregated_organic' | 'segregated_recyclable' | 'mixed_initial'
   | 'compost_input' | 'recycling_input' | 'organic_overflow' | 'recyclable_overflow' | 'mixed_total'
   | 'processing_input' | 'mixed_unprocessed' | 'composted' | 'recycled' | 'recovered' | 'compost_rejects'
-  | 'recycling_rejects' | 'processing_rejects' | 'landfill' | 'cost' | 'revenue' | 'net_cost' | 'emissions',
+  | 'recycling_rejects' | 'processing_rejects' | 'landfill' | 'cost' | 'cost_fixed' | 'revenue' | 'net_cost' | 'emissions',
   number
 >
 
@@ -158,4 +158,31 @@ export interface LayerState {
   hotspots: boolean
   comparison: boolean
   scenarioOverlay: boolean
+}
+
+export type Objectives = { cost: number; landfill: number; emissions: number }
+
+export interface ParetoSolution {
+  id: number
+  decision: Record<string, number>
+  objectives: Objectives
+  improvement: Objectives
+  diversion_rate: number
+  landfill_exceeded_year: number | null
+  dominates_baseline: boolean
+}
+
+export interface OptimiseResponse {
+  run_id: number | null
+  feasible: boolean
+  message?: string
+  settings: { algorithm: string; pop_size: number; n_gen: number; seed: number; evaluations: number; runtime_s: number;
+    landfill_within_allocation: boolean; budget_increase_pct: number | null }
+  bounds: Record<string, [number, number]>
+  decision_keys: string[]
+  baseline?: Objectives
+  solutions?: ParetoSolution[]
+  picks?: { cheapest: number; least_landfill: number; least_emissions: number; balanced: number }
+  hypervolume_normalised?: number
+  scenario_dominance?: { code: string; name: string; objectives: Objectives; dominated_by: number }[]
 }

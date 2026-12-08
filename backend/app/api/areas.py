@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 from fastapi import APIRouter, Depends, HTTPException
 from geoalchemy2.functions import ST_AsGeoJSON
@@ -160,7 +161,11 @@ def update_scenario(slug: str, code: str, body: ScenarioUpdate, s: Session = Dep
     a = get_area(s, slug)
     sc = s.scalar(select(Scenario).where(Scenario.area_id == a.id, Scenario.code == code))
     if not sc:
-        raise HTTPException(404, f"Scenario {code} not found")
+        if not re.fullmatch(r"S([5-9]|1[0-9])", code):
+            raise HTTPException(404, f"Scenario {code} not found (custom scenarios use codes S5-S19)")
+        sc = Scenario(area_id=a.id, code=code, name=body.name or code, description=body.description or "",
+                      overrides={}, is_builtin=False)
+        s.add(sc)
     if code == "S0" and body.overrides:
         raise HTTPException(422, "Baseline S0 has no overrides; edit the base parameters instead")
     bad = sorted(BASE_ONLY_PARAMS & body.overrides.keys())
@@ -173,6 +178,18 @@ def update_scenario(slug: str, code: str, body: ScenarioUpdate, s: Session = Dep
         sc.description = body.description
     s.commit()
     return {"code": sc.code, "name": sc.name, "description": sc.description, "overrides": sc.overrides}
+
+
+@router.delete("/areas/{slug}/scenarios/{code}", status_code=204)
+def delete_scenario(slug: str, code: str, s: Session = Depends(get_session)):
+    a = get_area(s, slug)
+    sc = s.scalar(select(Scenario).where(Scenario.area_id == a.id, Scenario.code == code))
+    if not sc:
+        raise HTTPException(404, f"Scenario {code} not found")
+    if sc.is_builtin:
+        raise HTTPException(409, "Built-in scenarios cannot be deleted")
+    s.delete(sc)
+    s.commit()
 
 
 @router.post("/areas/{slug}/scenarios/reset")

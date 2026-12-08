@@ -33,7 +33,7 @@ export function RightPanel({ sim, mobileOpen }: { sim: Sim; mobileOpen: boolean 
       <div className="uws-scroll flex-1 overflow-y-auto">
         <div className="px-4 py-3">
           <SectionTitle>Scenario</SectionTitle>
-          <div className="grid grid-cols-5 gap-1">
+          <div className={`grid gap-1 ${(s?.scenarios.length ?? 5) > 5 ? 'grid-cols-6' : 'grid-cols-5'}`}>
             {(s?.scenarios ?? []).map(x => (
               <button key={x.code} onClick={() => sim.setScenarioCode(x.code)} title={x.name}
                 className={`rounded-md py-1.5 text-[11px] font-semibold ring-1 transition ${sim.scenarioCode === x.code ? 'bg-blue-600/25 text-white ring-blue-500/60' : 'text-slate-400 ring-white/10 hover:text-slate-200'}`}>

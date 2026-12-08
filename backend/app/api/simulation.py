@@ -9,9 +9,10 @@ from sqlalchemy.orm import Session
 
 from .. import ENGINE_VERSION
 from ..db import get_session
-from ..models import SimulationRun
-from ..schemas import SimulateRequest
+from ..models import OptimisationRun, SimulationRun
+from ..schemas import OptimiseRequest, SimulateRequest
 from ..simulation.engine import ParameterError
+from ..simulation.optimise import optimise
 from ..simulation.scenarios import run_scenarios
 from .areas import default_values, get_area
 
@@ -39,6 +40,29 @@ def simulate(body: SimulateRequest, s: Session = Depends(get_session)):
         s.commit()
         run_id = run.id
     return {"run_id": run_id, "area": a.slug, "engine_version": ENGINE_VERSION, "base_params": base, **out}
+
+
+@router.post("/optimise")
+def run_optimise(body: OptimiseRequest, s: Session = Depends(get_session)):
+    a = get_area(s, body.area)
+    base = {**default_values(a), **body.params}
+    compare = [{"code": sc.code, "name": sc.name, "overrides": sc.overrides}
+               for sc in sorted(a.scenarios, key=lambda x: x.code) if sc.code != "S0"]
+    try:
+        out = optimise(base, pop_size=body.pop_size, n_gen=body.n_gen, seed=body.seed,
+                       landfill_within_allocation=body.landfill_within_allocation,
+                       budget_increase_pct=body.budget_increase_pct, compare=compare)
+    except (ParameterError, ValueError) as e:
+        raise HTTPException(422, str(e)) from e
+    run_id = None
+    if body.persist:
+        run = OptimisationRun(area_id=a.id, engine_version=ENGINE_VERSION,
+                              inputs={"area": a.slug, "base_params": base, **body.model_dump(exclude={"params", "area"})},
+                              results=out)
+        s.add(run)
+        s.commit()
+        run_id = run.id
+    return {"run_id": run_id, "area": a.slug, "engine_version": ENGINE_VERSION, **out}
 
 
 @router.get("/runs/{run_id}")

@@ -88,3 +88,13 @@ class SimulationRun(Base):
     engine_version: Mapped[str] = mapped_column(String(20))
     inputs: Mapped[dict] = mapped_column(JSONType)
     results: Mapped[dict] = mapped_column(JSONType)
+
+
+class OptimisationRun(Base):
+    __tablename__ = "optimisation_runs"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    area_id: Mapped[int] = mapped_column(ForeignKey("study_areas.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    engine_version: Mapped[str] = mapped_column(String(20))
+    inputs: Mapped[dict] = mapped_column(JSONType)
+    results: Mapped[dict] = mapped_column(JSONType)

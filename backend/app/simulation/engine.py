@@ -70,7 +70,7 @@ FLOW_KEYS = [
     "composted", "recycled", "recovered",
     "compost_rejects", "recycling_rejects", "processing_rejects",
     "landfill",
-    "cost", "revenue", "net_cost", "emissions",
+    "cost", "cost_fixed", "revenue", "net_cost", "emissions",
 ]
 # Mass flows (tonnes) - must never be negative. Money/emissions may be negative (credits/revenue).
 MASS_KEYS = FLOW_KEYS[:FLOW_KEYS.index("cost")]
@@ -134,8 +134,12 @@ def _year_flows(G: float, q: dict[str, float]) -> tuple[dict[str, float], dict[s
     unprocessed = M - MI
     L = rej_c + rej_r + rej_p + unprocessed
 
-    cost = (C * q["cost_collection"] + CI * q["cost_composting"] + RI * q["cost_recycling"]
-            + MI * q["cost_processing"] + L * q["cost_landfill"])
+    variable = (C * q["cost_collection"] + CI * q["cost_composting"] + RI * q["cost_recycling"]
+                + MI * q["cost_processing"] + L * q["cost_landfill"] + (SO + SR) * q["cost_segregation"])
+    # fixed cost of nameplate capacity is paid whether or not the capacity is used
+    fixed = (q["composting_capacity_tpd"] * q["fixed_composting"] + q["recycling_capacity_tpd"] * q["fixed_recycling"]
+             + q["processing_capacity_tpd"] * q["fixed_processing"])
+    cost = variable + fixed
     revenue = recycled * q["revenue_recyclables"] + composted * q["revenue_compost"]
     emissions = (L * q["ef_landfill"] + CI * q["ef_composting"] + RI * q["ef_recycling"]
                  + MI * q["ef_processing"] + U * q["ef_uncollected"] + C * q["ef_collection"])
@@ -149,7 +153,7 @@ def _year_flows(G: float, q: dict[str, float]) -> tuple[dict[str, float], dict[s
         "composted": composted, "recycled": recycled, "recovered": recovered,
         "compost_rejects": rej_c, "recycling_rejects": rej_r, "processing_rejects": rej_p,
         "landfill": L,
-        "cost": cost, "revenue": revenue, "net_cost": cost - revenue, "emissions": emissions,
+        "cost": cost, "cost_fixed": fixed, "revenue": revenue, "net_cost": cost - revenue, "emissions": emissions,
     }
     util = {
         "composting": CI / K_comp if K_comp > 0 else 0.0,

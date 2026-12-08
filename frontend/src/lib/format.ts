@@ -46,6 +46,7 @@ export const SCENARIO_COLORS: Record<string, string> = {
   S2: '#199e70',
   S3: '#c98500',
   S4: '#d55181',
+  S5: '#9085e9',
 }
 export const scenarioColor = (code: string) => SCENARIO_COLORS[code] ?? '#9b9a93'
 

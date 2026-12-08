@@ -21,7 +21,7 @@ one or two study areas at a time, and more can be added without code changes.
 | 2 | Generation model, capacity-constrained mass balance, 5 scenarios, FastAPI + PostGIS | ✅ |
 | 3 | Heatmap, grid overlays, hotspots, GeoJSON import, hypothetical facilities | ◐ partial (no routes yet) |
 | 4 | Forecasting (baseline, linear regression, MAE/RMSE/MAPE) | ⏳ |
-| 5 | NSGA-II optimisation (pymoo), Pareto front | ⏳ |
+| 5 | NSGA-II optimisation (pymoo), Pareto front, save a plan as scenario S5 | ✅ |
 | 6 | Monte Carlo uncertainty | ⏳ |
 | 7 | PDF reports, full Docker verification | ◐ (CSV export and Docker files done) |
 
@@ -91,6 +91,7 @@ cd frontend && npx tsc -b --noEmit                 # type-check
 | GET/POST | `/api/areas/{slug}/facilities` | OSM-tagged and hypothetical facilities |
 | GET/PUT | `/api/areas/{slug}/scenarios[/{code}]` | Scenario overrides |
 | POST | `/api/simulate` | Run all scenarios, then rank and persist the run |
+| POST | `/api/optimise` | NSGA-II Pareto front (cost × landfill × emissions) |
 | GET | `/api/runs/{id}/export.csv` | Year-by-year CSV of every flow |
 
 Interactive docs are at `/docs` (FastAPI).
@@ -101,7 +102,8 @@ Interactive docs are at `/docs` (FastAPI).
   the six key parameters. Population and waste per person always change the baseline (they are facts about the
   area); the other four are strategy settings saved per scenario and marked in blue. Then click **Run simulation**.
 * **Left panel:** KPIs against the baseline, scenario ranking, charts (fate of waste, cumulative landfill
-  against allocation, mass-balance Sankey) and a comparison table with CSV export.
+  against allocation, mass-balance Sankey), a comparison table with CSV export, and **Optimise** (NSGA-II Pareto
+  front, recommended plans, *Use as scenario S5*).
 * The book icon opens the full data-source and assumption register, including the costs and emission factors that
   are not editable in the UI.
 * Area import, hypothetical facilities and scoring weights exist in the API (`/docs`) but have no UI controls.

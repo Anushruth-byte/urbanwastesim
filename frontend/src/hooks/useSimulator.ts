@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import type {
-  AreaDetail, AreaSummary, FacilityFC, FacilityKind, GridFC, LayerState, MapMetric, ScenarioDef, SimResponse,
+  AreaDetail, AreaSummary, FacilityFC, FacilityKind, GridFC, LayerState, MapMetric, OptimiseResponse, ScenarioDef, SimResponse,
   ViewMode, Weights,
 } from '../lib/types'
 
@@ -47,6 +47,7 @@ export function useSimulator() {
   const [layers, setLayers] = useState<LayerState>(DEFAULT_LAYERS)
   const [placing, setPlacing] = useState<FacilityKind | null>(null)
   const [bootError, setBootError] = useState<string | null>(null)
+  const [optim, setOptim] = useState<{ result?: OptimiseResponse; running: boolean; error?: string; selected: number | null }>({ running: false, selected: null })
   const areasRef = useRef(areas)
   areasRef.current = areas
 
@@ -188,7 +189,41 @@ export function useSimulator() {
     return a
   }, [])
 
+  const runOptimise = useCallback(async (opts: { landfill_within_allocation: boolean; budget_increase_pct: number | null }) => {
+    if (!focus) return
+    const s = areasRef.current[focus]
+    setOptim(o => ({ ...o, running: true, error: undefined }))
+    try {
+      const result = await api.optimise({ area: focus, params: s.params, ...opts })
+      setOptim({ result, running: false, selected: result.picks?.balanced ?? null })
+    } catch (e) {
+      setOptim(o => ({ ...o, running: false, error: (e as Error).message }))
+    }
+  }, [focus])
+
+  const selectSolution = useCallback((id: number | null) => setOptim(o => ({ ...o, selected: id })), [])
+
+  /** Save a Pareto solution as custom scenario S5 ("Optimised") and re-run the comparison. */
+  const useSolutionAsScenario = useCallback(async (id: number) => {
+    if (!focus) return
+    const sol = optim.result?.solutions?.find(x => x.id === id)
+    if (!sol) return
+    const sc: ScenarioDef = {
+      code: 'S5', name: 'Optimised (NSGA-II)', is_builtin: false,
+      description: `Pareto solution #${id} from optimisation run ${optim.result?.run_id ?? ''}`.trim(),
+      overrides: sol.decision,
+    }
+    const s = areasRef.current[focus]
+    const scenarios = [...s.scenarios.filter(x => x.code !== 'S5'), sc].sort((a, b) => a.code.localeCompare(b.code))
+    await api.saveScenario(focus, sc)
+    const next = { ...s, scenarios }
+    setAreas(a => ({ ...a, [focus]: next }))
+    setScenarioCode('S5')
+    await runArea(focus, weights, next)
+  }, [focus, optim.result, runArea, weights])
+
   return {
+    optim, runOptimise, selectSolution, useSolutionAsScenario,
     areaList, areas, selected, focus, setFocus, toggleArea, scenarioCode, setScenarioCode, weights, updateWeights,
     view, setView, metric, setMetric, layers, setLayers, placing, setPlacing, placeFacility, removeFacility,
     setParam, clearOverride, resetBase, resetScenarios, run, importArea, bootError,

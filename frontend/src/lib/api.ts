@@ -1,4 +1,4 @@
-import type { AreaDetail, AreaSummary, FacilityFC, FacilityKind, GridFC, ScenarioDef, SimResponse, Weights } from './types'
+import type { AreaDetail, AreaSummary, FacilityFC, FacilityKind, GridFC, OptimiseResponse, ScenarioDef, SimResponse, Weights } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE ?? ''
 
@@ -40,5 +40,8 @@ export const api = {
   addFacility: (slug: string, body: { kind: FacilityKind; lon: number; lat: number; name?: string; capacity_tpd?: number | null }) =>
     req<{ id: number }>(`/api/areas/${slug}/facilities`, { method: 'POST', body: JSON.stringify(body) }),
   deleteFacility: (id: number) => req<void>(`/api/facilities/${id}`, { method: 'DELETE' }),
+  optimise: (body: { area: string; params: Record<string, number>; landfill_within_allocation: boolean; budget_increase_pct: number | null; pop_size?: number; n_gen?: number; seed?: number }) =>
+    req<OptimiseResponse>('/api/optimise', { method: 'POST', body: JSON.stringify(body) }),
+  deleteScenario: (slug: string, code: string) => req<void>(`/api/areas/${slug}/scenarios/${code}`, { method: 'DELETE' }),
   csvUrl: (runId: number) => `${BASE}/api/runs/${runId}/export.csv`,
 }

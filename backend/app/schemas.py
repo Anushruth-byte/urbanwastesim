@@ -61,3 +61,14 @@ class FacilityIn(BaseModel):
     capacity_tpd: float | None = Field(None, ge=0, le=5000)
     data_status: Literal["hypothetical", "verified"] = "hypothetical"
     source: str = Field("User-entered hypothetical facility", max_length=500)
+
+
+class OptimiseRequest(BaseModel):
+    area: str
+    params: ParamDict = {}
+    pop_size: int = Field(80, ge=8, le=400)
+    n_gen: int = Field(80, ge=5, le=500)
+    seed: int = Field(1, ge=0, le=2**31 - 1)
+    landfill_within_allocation: bool = False
+    budget_increase_pct: float | None = Field(None, ge=-50, le=500)
+    persist: bool = True
