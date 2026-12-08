@@ -9,6 +9,8 @@ landfill, cost and greenhouse-gas emissions.
 The first study area is **Indiranagar, Bengaluru**: OSM ward boundary relation 19883335. The design supports
 one or two study areas at a time, and more can be added without code changes.
 
+> **New here?** Start with [HANDOVER.md](HANDOVER.md), a plain-language guide to the project and where to change things.
+
 > **Data honesty:** every input is labelled *verified*, *literature*, *assumption* or *synthetic*. No real
 > Bengaluru waste statistics are fabricated. Defaults are placeholders until replaced with verified data
 > (see [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)).
