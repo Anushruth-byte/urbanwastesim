@@ -97,14 +97,14 @@ Interactive docs are at `/docs` (FastAPI).
 
 ## Using the app
 
-* **Simple / Expert** (top of the right panel): Simple, the default, shows 6 key parameters and 4 map layers; Expert shows everything.
-* **Right panel:** choose *Before / After / Change* and the map metric. Pick the scenario to view and edit:
-  S0 edits base parameters, while S1–S4 edits create per-scenario overrides, marked with a blue dot. Adjust
-  the scoring weights, toggle layers, place hypothetical facilities, then **Run simulation**.
+* **Right panel:** choose *Before / After / Change* and what the map shows, pick a scenario (S0–S4), and adjust
+  the six key parameters. Population and waste per person always change the baseline (they are facts about the
+  area); the other four are strategy settings saved per scenario and marked in blue. Then click **Run simulation**.
 * **Left panel:** KPIs against the baseline, scenario ranking, charts (fate of waste, cumulative landfill
-  against allocation, mass-balance Sankey), a comparison table with CSV export, and the optimisation tab
-  (Stage 5).
-* The book icon opens the full data-source and assumption register.
+  against allocation, mass-balance Sankey) and a comparison table with CSV export.
+* The book icon opens the full data-source and assumption register, including the costs and emission factors that
+  are not editable in the UI.
+* Area import, hypothetical facilities and scoring weights exist in the API (`/docs`) but have no UI controls.
 
 ## Research notes
 

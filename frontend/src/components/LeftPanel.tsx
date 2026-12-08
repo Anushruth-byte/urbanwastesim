@@ -7,11 +7,10 @@ import { fmtCO2, fmtINR, fmtPct, fmtSigned, fmtTonnes, scenarioColor } from '../
 import { Bar, Panel, SectionTitle } from './ui'
 import { FateChart, LandfillChart, MassBalanceSankey } from './Charts'
 
-type Tab = 'ranking' | 'charts' | 'compare' | 'optim'
+type Tab = 'ranking' | 'charts' | 'compare'
 
 export function LeftPanel({ sim, onSources, mobileOpen }: { sim: Sim; onSources: () => void; mobileOpen: boolean }) {
-  const [tabState, setTab] = useState<Tab>('ranking')
-  const tab: Tab = sim.mode === 'simple' && tabState === 'optim' ? 'ranking' : tabState
+  const [tab, setTab] = useState<Tab>('ranking')
   const s = sim.focus ? sim.areas[sim.focus] : undefined
   const res = s?.result
   const base = res?.scenarios.find(x => x.code === 'S0')
@@ -86,8 +85,7 @@ export function LeftPanel({ sim, onSources, mobileOpen }: { sim: Sim; onSources:
       {res && (
         <>
           <div className="flex gap-0.5 border-b border-white/[0.06] px-2 pt-1">
-            {([['ranking', 'Ranking'], ['charts', 'Charts'], ['compare', 'Comparison'], ['optim', 'Optimisation']] as [Tab, string][])
-              .filter(([k]) => sim.mode === 'expert' || k !== 'optim').map(([k, l]) => (
+            {([['ranking', 'Ranking'], ['charts', 'Charts'], ['compare', 'Comparison']] as [Tab, string][]).map(([k, l]) => (
               <button key={k} onClick={() => setTab(k)}
                 className={`relative px-2.5 py-2 text-[11.5px] font-medium transition ${tab === k ? 'text-white' : 'text-slate-500 hover:text-slate-300'}`}>
                 {l}
@@ -105,14 +103,6 @@ export function LeftPanel({ sim, onSources, mobileOpen }: { sim: Sim; onSources:
               </div>
             )}
             {tab === 'compare' && <Comparison sim={sim} scenarios={res.scenarios} runId={res.run_id} />}
-            {tab === 'optim' && (
-              <div className="rounded-lg border border-dashed border-white/10 p-4 text-[12px] leading-relaxed text-slate-400">
-                <div className="mb-1 font-medium text-slate-200">NSGA-II multi-objective optimisation — Stage 5</div>
-                Not implemented yet. This tab will show the Pareto front (cost × landfill × emissions) computed with
-                <span className="text-slate-300"> pymoo</span> on the same mass-balance engine, with selectable trade-off solutions.
-                No placeholder results are shown.
-              </div>
-            )}
           </div>
         </>
       )}
@@ -174,10 +164,9 @@ function Ranking({ sim, scenarios }: { sim: Sim; scenarios: ScenarioResult[] }) 
   const sorted = [...scenarios].sort((a, b) => a.rank - b.rank)
   const maxImp = Math.max(0.01, ...scenarios.flatMap(s => Object.values(s.improvement).map(Math.abs)))
   const maxScore = Math.max(0.1, ...scenarios.map(s => Math.abs(s.score)))
-  const w = sim.weights
   return (
     <div>
-      <SectionTitle right={sim.mode === 'expert' ? <span className="text-[10px] text-slate-500">weights C {w.cost} · L {w.landfill} · E {w.emissions}</span> : null}>
+      <SectionTitle>
         Scenario ranking
       </SectionTitle>
       <div className="space-y-1.5">

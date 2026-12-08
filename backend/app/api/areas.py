@@ -12,7 +12,7 @@ from ..models import Building, Facility, GridCell, Scenario, StudyArea
 from ..schemas import AreaImport, FacilityIn, ScenarioUpdate
 from ..services.areas import create_area, geojson_to_multipolygon, slugify
 from ..simulation.parameters import PARAM_SPECS
-from ..simulation.scenarios import BUILTIN_SCENARIOS
+from ..simulation.scenarios import BASE_ONLY_PARAMS, BUILTIN_SCENARIOS
 
 router = APIRouter(prefix="/api", tags=["areas"])
 
@@ -163,6 +163,9 @@ def update_scenario(slug: str, code: str, body: ScenarioUpdate, s: Session = Dep
         raise HTTPException(404, f"Scenario {code} not found")
     if code == "S0" and body.overrides:
         raise HTTPException(422, "Baseline S0 has no overrides; edit the base parameters instead")
+    bad = sorted(BASE_ONLY_PARAMS & body.overrides.keys())
+    if bad:
+        raise HTTPException(422, f"Scenarios cannot override area facts: {', '.join(bad)}")
     sc.overrides = body.overrides
     if body.name:
         sc.name = body.name

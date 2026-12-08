@@ -46,11 +46,11 @@ export function MapView({ sim }: { sim: Sim }) {
   const fittedRef = useRef<string | null>(null)
 
   const { areas, selected, focus, scenarioCode, view, metric, placing } = sim
-  // Simple mode: base map always on, no facility points or scenario tint.
-  const layers = useMemo(() => (sim.mode === 'simple'
-    ? { ...sim.layers, roads: true, roadNames: true, buildings: true, scenarioOverlay: false,
-        collectionPoints: false, recycling: false, composting: false, processing: false, landfill: false }
-    : sim.layers), [sim.mode, sim.layers])
+  // Base map always on; facility points and scenario tint are not shown in the UI.
+  const layers = useMemo(() => ({
+    ...sim.layers, roads: true, roadNames: true, buildings: true, scenarioOverlay: false,
+    collectionPoints: false, recycling: false, composting: false, processing: false, landfill: false,
+  }), [sim.layers])
 
   // ---------- derived per-area grid values (kg/day per cell, year 1)
   const gridData = useMemo(() => {

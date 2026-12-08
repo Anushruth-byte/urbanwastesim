@@ -27,6 +27,9 @@ BUILTIN_SCENARIOS: list[dict] = [
                    "processing_capacity_tpd": 12}},
 ]
 
+# Facts about the study area, not strategy choices: scenarios may not override these.
+BASE_ONLY_PARAMS = {"population", "per_capita_kg", "population_growth", "per_capita_growth", "horizon_years"}
+
 METRICS = {
     # key in kpis -> weight name
     "total_net_cost_inr": "cost",

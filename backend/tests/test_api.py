@@ -75,6 +75,7 @@ def test_scenario_update(client):
     s1 = next(s for s in sim["scenarios"] if s["code"] == "S1")
     assert s1["params"]["segregation_efficiency"] == 90
     assert client.put("/api/areas/indiranagar/scenarios/S0", json={"overrides": {"population": 1}}).status_code == 422
+    assert client.put("/api/areas/indiranagar/scenarios/S4", json={"overrides": {"population": 9000}}).status_code == 422
     client.post("/api/areas/indiranagar/scenarios/reset")
 
 
