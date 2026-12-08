@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: urbanwaste
+      POSTGRES_PASSWORD: urbanwaste
+      POSTGRES_DB: urbanwastesim
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U urbanwaste -d urbanwastesim"]
+      interval: 5s
+      retries: 10
+    ports:
+      - "5433:5432"   # host 5433 to avoid clashing with a local Postgres
+
+  api:
+    build: ./backend
+    environment:
+      UWS_DATABASE_URL: postgresql+psycopg://urbanwaste:urbanwaste@db:5432/urbanwastesim
+      UWS_DATA_DIR: /data
+    volumes:
+      - ./data:/data:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  web:
+    build: ./frontend
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  pgdata:

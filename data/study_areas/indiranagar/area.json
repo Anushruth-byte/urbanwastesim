@@ -1,0 +1,33 @@
+{
+  "slug": "indiranagar",
+  "name": "Indiranagar",
+  "city": "Bengaluru",
+  "description": "Indiranagar administrative ward (OSM: ward 15, Bengaluru Central City Corporation, admin_level 10).",
+  "files": {
+    "boundary": "boundary.geojson",
+    "buildings": "buildings.geojson",
+    "osm_waste_features": "osm_waste_features.geojson"
+  },
+  "provenance": {
+    "boundary": {
+      "status": "verified",
+      "source": "OpenStreetMap relation 19883335 (boundary=administrative, admin_level=10, local_authority:IN=ward, ward=15)",
+      "licence": "ODbL-1.0",
+      "retrieved": "2026-12-08",
+      "note": "OSM boundary as mapped by contributors; cross-check against official GBA ward map before publication."
+    },
+    "buildings": {
+      "status": "verified",
+      "source": "OpenStreetMap building footprints (3213 ways)",
+      "licence": "ODbL-1.0",
+      "retrieved": "2026-12-08",
+      "note": "Geometry is real OSM data; coverage may be incomplete. Used only as a spatial proxy for distributing waste."
+    },
+    "osm_waste_features": {
+      "status": "assumption",
+      "source": "OpenStreetMap amenity=recycling etc.",
+      "note": "Contributor-tagged, NOT verified by BBMP/GBA. Shown as 'OSM-tagged (unverified)'."
+    }
+  },
+  "parameter_overrides": {}
+}
