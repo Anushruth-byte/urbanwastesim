@@ -45,7 +45,12 @@ export function MapView({ sim }: { sim: Sim }) {
   simRef.current = sim
   const fittedRef = useRef<string | null>(null)
 
-  const { areas, selected, focus, scenarioCode, view, metric, layers, placing } = sim
+  const { areas, selected, focus, scenarioCode, view, metric, placing } = sim
+  // Simple mode: base map always on, no facility points or scenario tint.
+  const layers = useMemo(() => (sim.mode === 'simple'
+    ? { ...sim.layers, roads: true, roadNames: true, buildings: true, scenarioOverlay: false,
+        collectionPoints: false, recycling: false, composting: false, processing: false, landfill: false }
+    : sim.layers), [sim.mode, sim.layers])
 
   // ---------- derived per-area grid values (kg/day per cell, year 1)
   const gridData = useMemo(() => {
@@ -221,7 +226,7 @@ export function MapView({ sim }: { sim: Sim }) {
         type: 'FeatureCollection',
         features: [{
           type: 'Feature', geometry: { type: 'Point', coordinates: s.detail.centroid },
-          properties: { label: `${s.detail.name}\n${sc ? `${sc.code} · ${imp >= 0 ? '−' : '+'}${Math.abs(imp * 100).toFixed(0)}% landfill` : ''}` },
+          properties: { label: s.detail.name },
         }],
       })
       ensure(`uws-fac:${slug}`, s.facilities)
@@ -281,11 +286,11 @@ export function MapView({ sim }: { sim: Sim }) {
       m.setLayoutProperty(`uws-heat:${slug}`, 'visibility', vis(layers.heatmap))
       m.setLayoutProperty(`uws-grid-fill:${slug}`, 'visibility', vis(layers.comparison))
       m.setLayoutProperty(`uws-grid-line:${slug}`, 'visibility', vis(layers.comparison))
-      m.setLayoutProperty(`uws-hot:${slug}`, 'visibility', vis(layers.hotspots))
+      m.setLayoutProperty(`uws-hot:${slug}`, 'visibility', vis(layers.hotspots && view !== 'change'))
       m.setLayoutProperty(`uws-bnd:${slug}`, 'visibility', vis(layers.boundary))
       m.setLayoutProperty(`uws-bndglow:${slug}`, 'visibility', vis(layers.boundary))
       m.setLayoutProperty(`uws-bndfill:${slug}`, 'visibility', vis(layers.scenarioOverlay))
-      m.setLayoutProperty(`uws-lbl:${slug}`, 'visibility', vis(layers.scenarioOverlay || layers.boundary))
+      m.setLayoutProperty(`uws-lbl:${slug}`, 'visibility', vis(layers.boundary))
       const kinds: string[] = []
       if (layers.collectionPoints) kinds.push('collection_point', 'transfer')
       if (layers.recycling) kinds.push('recycling')

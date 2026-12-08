@@ -97,6 +97,7 @@ Interactive docs are at `/docs` (FastAPI).
 
 ## Using the app
 
+* **Simple / Expert** (top of the right panel): Simple, the default, shows 6 key parameters and 4 map layers; Expert shows everything.
 * **Right panel:** choose *Before / After / Change* and the map metric. Pick the scenario to view and edit:
   S0 edits base parameters, while S1–S4 edits create per-scenario overrides, marked with a blue dot. Adjust
   the scoring weights, toggle layers, place hypothetical facilities, then **Run simulation**.

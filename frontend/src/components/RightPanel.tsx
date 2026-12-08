@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Loader2, MapPinPlus, Play, RotateCcw, Upload, X } from 'lucide-react'
-import { effectiveParams, MAX_AREAS, type Sim } from '../hooks/useSimulator'
+import { effectiveParams, MAX_AREAS, SIMPLE_PARAMS, type Sim } from '../hooks/useSimulator'
 import type { FacilityKind, LayerState, MapMetric, ParamSpec } from '../lib/types'
 import { scenarioColor } from '../lib/format'
 import { Check, Collapsible, Panel, SectionTitle, Segmented, StatusBadge } from './ui'
@@ -23,17 +23,31 @@ export function RightPanel({ sim, mobileOpen }: { sim: Sim; mobileOpen: boolean 
   const sc = s?.scenarios.find(x => x.code === sim.scenarioCode)
   const eff = s ? effectiveParams(s, sim.scenarioCode) : {}
 
+  const simple = sim.mode === 'simple'
+  const row = (p: ParamSpec) => (
+    <ParamRow key={p.key} spec={p} value={eff[p.key]}
+      overridden={sim.scenarioCode !== 'S0' && sc?.overrides[p.key] !== undefined}
+      onChange={v => sim.setParam(p.key, v)} onClear={() => sim.clearOverride(p.key)} />
+  )
+
   return (
     <Panel className={`absolute bottom-3 right-3 top-3 z-10 w-[336px] max-md:inset-x-2 max-md:bottom-16 max-md:w-auto ${mobileOpen ? '' : 'max-md:hidden'}`}>
       <div className="border-b border-white/[0.06] px-4 py-3">
+        <div className="mb-3 flex items-center justify-between">
+          <span className="text-[12px] font-semibold text-slate-200">Controls</span>
+          <div className="w-[150px]">
+            <Segmented value={sim.mode} onChange={sim.setMode}
+              options={[{ value: 'simple', label: 'Simple' }, { value: 'expert', label: 'Expert' }]} />
+          </div>
+        </div>
         <SectionTitle>View</SectionTitle>
         <Segmented value={sim.view} onChange={sim.setView}
           options={[{ value: 'before', label: 'Before' }, { value: 'after', label: 'After' }, { value: 'change', label: 'Change' }]} />
         <div className="mt-2 flex items-center gap-2 text-[11px] text-slate-400">
-          <span>Map metric</span>
+          <span>Map shows</span>
           <select value={sim.metric} onChange={e => sim.setMetric(e.target.value as MapMetric)}
             className="flex-1 rounded-md border border-white/10 bg-slate-900 px-2 py-1 text-[11.5px] text-slate-200 outline-none focus:border-blue-500">
-            <option value="landfill">Landfill-bound waste</option>
+            <option value="landfill">Waste sent to landfill</option>
             <option value="uncollected">Uncollected waste</option>
             <option value="generated">Waste generated</option>
           </select>
@@ -43,8 +57,8 @@ export function RightPanel({ sim, mobileOpen }: { sim: Sim; mobileOpen: boolean 
       <div className="uws-scroll flex-1 overflow-y-auto">
         {/* scenario */}
         <div className="px-4 py-3">
-          <SectionTitle right={s && <button onClick={sim.resetScenarios} className="flex items-center gap-1 text-[10px] text-slate-500 hover:text-slate-300"><RotateCcw size={10} />defaults</button>}>
-            Scenario (After)
+          <SectionTitle right={!simple && s && <button onClick={sim.resetScenarios} className="flex items-center gap-1 text-[10px] text-slate-500 hover:text-slate-300"><RotateCcw size={10} />defaults</button>}>
+            Scenario
           </SectionTitle>
           <div className="grid grid-cols-5 gap-1">
             {(s?.scenarios ?? []).map(x => (
@@ -55,56 +69,67 @@ export function RightPanel({ sim, mobileOpen }: { sim: Sim; mobileOpen: boolean 
             ))}
           </div>
           {sc && (
-            <div className="mt-2 rounded-md bg-white/[0.03] px-2.5 py-2 text-[11px] ring-1 ring-white/[0.05]">
+            <div className="mt-2 text-[11px]">
               <div className="font-medium text-slate-100">{sc.name}</div>
               <div className="text-slate-400">{sc.description}</div>
-              <div className="mt-1 text-[10px] text-slate-500">
-                {sc.code === 'S0' ? 'Editing base parameters (shared by all scenarios unless overridden).' : `${Object.keys(sc.overrides).length} parameter override(s) on top of the base. Edits below apply to ${sc.code} only.`}
-              </div>
+              {!simple && (
+                <div className="mt-1 text-[10px] text-slate-500">
+                  {sc.code === 'S0' ? 'Editing base parameters (shared by all scenarios unless overridden).' : `${Object.keys(sc.overrides).length} parameter override(s) on top of the base. Edits below apply to ${sc.code} only.`}
+                </div>
+              )}
             </div>
           )}
         </div>
 
-        {/* study areas */}
-        <AreaPicker sim={sim} />
-
-        {/* parameters */}
-        {s && GROUPS.map(([title, groups], gi) => {
-          const specs = s.detail.parameters.filter(p => groups.includes(p.group))
-          const nOv = sim.scenarioCode === 'S0' ? 0 : specs.filter(p => sc?.overrides[p.key] !== undefined).length
-          return (
-            <Collapsible key={title} title={title} defaultOpen={gi < 3}
-              badge={nOv > 0 ? <span className="rounded bg-blue-500/20 px-1.5 text-[9.5px] text-blue-200">{nOv} override</span> : null}>
-              <div className="space-y-2.5">
-                {specs.map(p => (
-                  <ParamRow key={p.key} spec={p} value={eff[p.key]}
-                    overridden={sim.scenarioCode !== 'S0' && sc?.overrides[p.key] !== undefined}
-                    onChange={v => sim.setParam(p.key, v)} onClear={() => sim.clearOverride(p.key)} />
-                ))}
+        {simple ? (
+          <>
+            {s && (
+              <div className="border-t border-white/[0.06] px-4 py-3">
+                <SectionTitle right={<span className="text-[10px] text-slate-500">{sc?.code === 'S0' ? 'baseline' : `for ${sc?.code}`}</span>}>
+                  Key parameters
+                </SectionTitle>
+                <div className="space-y-2.5">
+                  {SIMPLE_PARAMS.map(k => s.detail.parameters.find(p => p.key === k)).filter((p): p is ParamSpec => !!p).map(row)}
+                </div>
+                <p className="mt-2.5 text-[10px] text-slate-500">Costs, emission factors and process rates are in Expert mode.</p>
               </div>
-            </Collapsible>
-          )
-        })}
-        {s && sim.scenarioCode === 'S0' && (
-          <div className="px-4 pb-2"><button onClick={sim.resetBase} className="flex items-center gap-1 text-[10.5px] text-slate-500 hover:text-slate-300"><RotateCcw size={10} />Reset base parameters to area defaults</button></div>
-        )}
-
-        {/* weights */}
-        <Collapsible title="Scoring weights" defaultOpen>
-          {(['cost', 'landfill', 'emissions'] as const).map(k => (
-            <div key={k} className="mb-2 flex items-center gap-2 text-[11.5px]">
-              <span className="w-28 text-slate-300">{k === 'cost' ? 'Cost' : k === 'landfill' ? 'Landfill reduction' : 'Emissions reduction'}</span>
-              <input type="range" min={0} max={5} step={0.5} value={sim.weights[k]} className="uws-range flex-1"
-                onChange={e => sim.updateWeights({ ...sim.weights, [k]: Number(e.target.value) })} />
-              <span className="w-7 text-right tabular-nums text-slate-400">{sim.weights[k]}</span>
+            )}
+            <div className="border-t border-white/[0.06] px-4 py-3">
+              <SectionTitle>Map layers</SectionTitle>
+              <SimpleLayers sim={sim} />
             </div>
-          ))}
-        </Collapsible>
-
-        {/* layers */}
-        <Collapsible title="Map layers" defaultOpen>
-          <LayerList sim={sim} />
-        </Collapsible>
+          </>
+        ) : (
+          <>
+            <AreaPicker sim={sim} />
+            {s && GROUPS.map(([title, groups], gi) => {
+              const specs = s.detail.parameters.filter(p => groups.includes(p.group))
+              const nOv = sim.scenarioCode === 'S0' ? 0 : specs.filter(p => sc?.overrides[p.key] !== undefined).length
+              return (
+                <Collapsible key={title} title={title} defaultOpen={gi < 2}
+                  badge={nOv > 0 ? <span className="rounded bg-blue-500/20 px-1.5 text-[9.5px] text-blue-200">{nOv} override</span> : null}>
+                  <div className="space-y-2.5">{specs.map(row)}</div>
+                </Collapsible>
+              )
+            })}
+            {s && sim.scenarioCode === 'S0' && (
+              <div className="px-4 pb-2"><button onClick={sim.resetBase} className="flex items-center gap-1 text-[10.5px] text-slate-500 hover:text-slate-300"><RotateCcw size={10} />Reset base parameters to area defaults</button></div>
+            )}
+            <Collapsible title="Scoring weights">
+              {(['cost', 'landfill', 'emissions'] as const).map(k => (
+                <div key={k} className="mb-2 flex items-center gap-2 text-[11.5px]">
+                  <span className="w-28 text-slate-300">{k === 'cost' ? 'Cost' : k === 'landfill' ? 'Landfill reduction' : 'Emissions reduction'}</span>
+                  <input type="range" min={0} max={5} step={0.5} value={sim.weights[k]} className="uws-range flex-1"
+                    onChange={e => sim.updateWeights({ ...sim.weights, [k]: Number(e.target.value) })} />
+                  <span className="w-7 text-right tabular-nums text-slate-400">{sim.weights[k]}</span>
+                </div>
+              ))}
+            </Collapsible>
+            <Collapsible title="Map layers">
+              <LayerList sim={sim} />
+            </Collapsible>
+          </>
+        )}
       </div>
 
       <div className="border-t border-white/[0.06] p-3">
@@ -183,12 +208,25 @@ function AreaPicker({ sim }: { sim: Sim }) {
   )
 }
 
+function SimpleLayers({ sim }: { sim: Sim }) {
+  const L = sim.layers
+  const set = (k: keyof LayerState) => (v: boolean) => sim.setLayers({ ...L, [k]: v })
+  return (
+    <div>
+      <Check checked={L.boundary} onChange={set('boundary')} label="Study-area boundary" swatch="#60a5fa" />
+      <Check checked={L.comparison} onChange={set('comparison')} label="Waste grid (100 m cells)" />
+      <Check checked={L.heatmap} onChange={set('heatmap')} label="Waste generation heatmap" />
+      <Check checked={L.hotspots} onChange={set('hotspots')} label="Uncollected waste hotspots" swatch="#ff5a5a"
+        hint={sim.view === 'change' ? 'hidden in Change' : 'top 10%'} />
+    </div>
+  )
+}
+
 function LayerList({ sim }: { sim: Sim }) {
   const L = sim.layers
   const set = (k: keyof LayerState) => (v: boolean) => sim.setLayers({ ...L, [k]: v })
   const fac = sim.selected.flatMap(s => sim.areas[s]?.facilities.features ?? [])
   const count = (...kinds: FacilityKind[]) => fac.filter(f => kinds.includes(f.properties.kind)).length
-  const facHint = (n: number) => (n ? `${n} · unverified/hyp.` : 'no verified data')
   const [kind, setKind] = useState<FacilityKind>('composting')
   return (
     <div className="space-y-2.5">
@@ -203,17 +241,21 @@ function LayerList({ sim }: { sim: Sim }) {
         <div className="mb-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-slate-500">Simulation</div>
         <Check checked={L.comparison} onChange={set('comparison')} label="Before/after comparison grid" />
         <Check checked={L.heatmap} onChange={set('heatmap')} label="Waste generation heatmap" />
-        <Check checked={L.hotspots} onChange={set('hotspots')} label="Uncollected waste hotspots" swatch="#ff5a5a" hint="top 10% cells" />
+        <Check checked={L.hotspots} onChange={set('hotspots')} label="Uncollected waste hotspots" swatch="#ff5a5a" hint={sim.view === 'change' ? 'hidden in Change' : 'top 10%'} />
         <Check checked={L.scenarioOverlay} onChange={set('scenarioOverlay')} label="Selected scenario overlay" />
       </div>
       <div>
         <div className="mb-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-slate-500">Facilities</div>
-        <Check checked={L.collectionPoints} onChange={set('collectionPoints')} label="Collection points" swatch={FACILITY_COLORS.collection_point} hint={facHint(count('collection_point', 'transfer'))} />
-        <Check checked={false} onChange={() => {}} disabled label="Collection routes" hint="Stage 3 · needs data" />
-        <Check checked={L.recycling} onChange={set('recycling')} label="Recycling facilities" swatch={FACILITY_COLORS.recycling} hint={facHint(count('recycling'))} />
-        <Check checked={L.composting} onChange={set('composting')} label="Composting facilities" swatch={FACILITY_COLORS.composting} hint={facHint(count('composting'))} />
-        <Check checked={L.processing} onChange={set('processing')} label="Processing facilities" swatch={FACILITY_COLORS.processing} hint={facHint(count('processing'))} />
-        <Check checked={L.landfill} onChange={set('landfill')} label="Landfill locations" swatch={FACILITY_COLORS.landfill} hint={facHint(count('landfill'))} />
+        {/* only layers that actually have features are listed */}
+        {([
+          ['collectionPoints', 'Collection points', 'collection_point', ['collection_point', 'transfer']],
+          ['recycling', 'Recycling facilities', 'recycling', ['recycling']],
+          ['composting', 'Composting facilities', 'composting', ['composting']],
+          ['processing', 'Processing facilities', 'processing', ['processing']],
+          ['landfill', 'Landfill locations', 'landfill', ['landfill']],
+        ] as [keyof LayerState, string, string, FacilityKind[]][]).filter(([, , , kinds]) => count(...kinds) > 0).map(([k, label, color, kinds]) => (
+          <Check key={k} checked={L[k]} onChange={set(k)} label={label} swatch={FACILITY_COLORS[color]} hint={`${count(...kinds)} · unverified/hyp.`} />
+        ))}
         <div className="mt-2 flex items-center gap-1.5">
           <select value={kind} onChange={e => setKind(e.target.value as FacilityKind)}
             className="flex-1 rounded-md border border-white/10 bg-slate-900 px-1.5 py-1 text-[11px] text-slate-200 outline-none focus:border-blue-500">

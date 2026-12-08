@@ -20,6 +20,14 @@ export interface AreaState {
 
 export const MAX_AREAS = 2
 
+export type UiMode = 'simple' | 'expert'
+
+/** Parameters shown in Simple mode (everything else lives in Expert mode). */
+export const SIMPLE_PARAMS = [
+  'population', 'per_capita_kg', 'collection_efficiency', 'segregation_efficiency',
+  'composting_capacity_tpd', 'recycling_capacity_tpd',
+]
+
 const DEFAULT_LAYERS: LayerState = {
   roads: true, roadNames: true, buildings: true, boundary: true, heatmap: false, collectionPoints: true,
   routes: false, recycling: true, composting: true, processing: true, landfill: true, hotspots: true,
@@ -37,6 +45,12 @@ export function useSimulator() {
   const [metric, setMetric] = useState<MapMetric>('landfill')
   const [layers, setLayers] = useState<LayerState>(DEFAULT_LAYERS)
   const [placing, setPlacing] = useState<FacilityKind | null>(null)
+  const [mode, setModeState] = useState<UiMode>(() => (localStorage.getItem('uws-mode') === 'expert' ? 'expert' : 'simple'))
+  const setMode = useCallback((m: UiMode) => {
+    localStorage.setItem('uws-mode', m)
+    setModeState(m)
+    if (m === 'simple') setPlacing(null)
+  }, [])
   const [bootError, setBootError] = useState<string | null>(null)
   const areasRef = useRef(areas)
   areasRef.current = areas
@@ -182,7 +196,7 @@ export function useSimulator() {
   return {
     areaList, areas, selected, focus, setFocus, toggleArea, scenarioCode, setScenarioCode, weights, updateWeights,
     view, setView, metric, setMetric, layers, setLayers, placing, setPlacing, placeFacility, removeFacility,
-    setParam, clearOverride, resetBase, resetScenarios, run, importArea, bootError,
+    setParam, clearOverride, resetBase, resetScenarios, run, importArea, bootError, mode, setMode,
   }
 }
 
