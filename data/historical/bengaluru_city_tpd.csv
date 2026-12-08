@@ -1,0 +1,10 @@
+# Bengaluru city-wide MSW generation (tonnes/day). SECONDARY, UNVERIFIED, MIXED AGENCIES - do not use as a validated series.
+# Each row must be checked against its original before use in Stage 4 forecasting. A consistent series should come from KSPCB annual reports to CPCB.
+year,tpd_low,tpd_high,reported_by,via,checked
+1988,650,650,IISc,ces.iisc.ac.in,no
+2000,1450,1450,IISc,ces.iisc.ac.in,no
+2009,3600,3600,IISc,ces.iisc.ac.in,no
+2014,2500,3000,BBMP,The News Minute,no
+2019,5757,5757,BBMP,The News Minute,no
+2020,6000,6000,CPCB data,Citizen Matters,no
+2025,6500,6500,State minister,ThePrint,no

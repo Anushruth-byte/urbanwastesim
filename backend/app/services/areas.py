@@ -115,7 +115,16 @@ def seed_from_data_dir(s: Session, data_dir: Path | None = None) -> list[str]:
     loaded = []
     for cfg_path in sorted(root.glob("*/area.json")):
         cfg = json.loads(cfg_path.read_text())
-        if s.scalar(select(StudyArea).where(StudyArea.slug == cfg["slug"])):
+        existing = s.scalar(select(StudyArea).where(StudyArea.slug == cfg["slug"]))
+        if existing:
+            # area.json is the source of truth for parameter defaults and provenance: re-sync on every start.
+            for k in cfg.get("parameter_overrides", {}):
+                if k not in SPEC_BY_KEY:
+                    raise ValueError(f"{cfg_path}: unknown parameter override {k}")
+            existing.parameter_overrides = dict(cfg.get("parameter_overrides", {}))
+            spatial = (existing.provenance or {}).get("spatial_allocation")
+            existing.provenance = {**cfg.get("provenance", {}), **({"spatial_allocation": spatial} if spatial else {})}
+            existing.description = cfg.get("description", existing.description)
             continue
         d = cfg_path.parent
         files = cfg.get("files", {})

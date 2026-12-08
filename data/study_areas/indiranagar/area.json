@@ -27,7 +27,33 @@
       "status": "assumption",
       "source": "OpenStreetMap amenity=recycling etc.",
       "note": "Contributor-tagged, NOT verified by BBMP/GBA. Shown as 'OSM-tagged (unverified)'."
+    },
+    "population_candidates": {
+      "status": "assumption",
+      "source": "Not yet resolved. Candidates: GBA delimitation (Notification 289 BBS 2025, 19-11-2025) ward 15 population via OpenCity KML/CSV; or sum of 2011 Census old BBMP wards 58, 80, 88, 89, 112 (partial overlap). Old ward 80 (Hoysala Nagar) alone: 35,228 persons - reported, not yet checked.",
+      "note": "Placeholder 50,000 stays until the ward 15 figure is read from the official file."
     }
   },
-  "parameter_overrides": {}
+  "parameter_overrides": {
+    "segregation_efficiency": {
+      "value": 30,
+      "status": "literature",
+      "source": "City-wide Bengaluru figure, not ward-specific: BBMP SWM Overview ('about 30% of waste is segregated at source', https://site.bbmp.gov.in/documents/Overview.pdf); Deccan Herald, 'BBMP far behind smaller cities in sorting trash'. Later estimates 40-50% (Citizen Matters)."
+    },
+    "collection_efficiency": {
+      "value": 87,
+      "status": "literature",
+      "source": "Proxy: door-to-door collection covers 87% of households (Down To Earth analysis of BBMP ward data, July 2023). City-wide, household coverage not tonnage."
+    },
+    "organic_fraction": {
+      "value": 82,
+      "status": "literature",
+      "source": "Ramachandra, Kulkarni, Aithal & Han (2017), IJEWM 20(4):346-379, doi:10.1504/IJEWM.2017.090058 - organic fraction 82% of household waste (1,967 households, Greater Bangalore). Household-only; commercial-heavy Indiranagar may differ."
+    },
+    "recyclable_fraction": {
+      "value": 15,
+      "status": "literature",
+      "source": "Same study (paper ~12.7% + metal ~1.7% + glass ~0.7%, as reported in secondary summary) - verify against the paper's composition table before publication."
+    }
+  }
 }

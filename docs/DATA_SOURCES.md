@@ -16,12 +16,22 @@ Every input is tagged with one of four statuses (shown in the UI as coloured bad
 | Boundary | verified (OSM) | OpenStreetMap relation [19883335](https://www.openstreetmap.org/relation/19883335): `boundary=administrative`, `admin_level=10`, `local_authority:IN=ward`, `ward=15` (Bengaluru Central City Corporation) | 3.10 km². Cross-check against the official GBA ward map before publication. |
 | Buildings | verified (OSM) | 3,213 OSM building ways (Overpass API) | Coverage is incomplete: 230 of 380 grid cells contain mapped buildings. |
 | Waste amenities | OSM-tagged, **unverified** | 2 × `amenity=recycling` nodes | Not verified by BBMP/GBA; displayed but not used in the simulation. |
-| Population | **assumption (placeholder)** | — | 50,000 placeholder. Replace with Census 2011 ward data (re-mapped to the new boundary) or GBA figures. |
-| Per-capita generation | literature | CPHEEO Municipal Solid Waste Management Manual (2016), typical range for Indian metro cities | Verify against BBMP SWM records for Bengaluru. |
-| Composition | literature | Typical Indian urban MSW composition | Replace with a Bengaluru waste-characterisation study. |
-| Capacities, costs, efficiencies | assumption | — | Replace with BBMP SWM / DWCC / ward-level records. |
+| Population | **assumption (placeholder)** | — | 50,000 placeholder. Resolve from the GBA delimitation (Notification 289 BBS 2025, 19-11-2025): read the ward 15 population from OpenCity's final-wards KML or CSV. Note that the Indiranagar/New Thippasandra boundary changed after objections. Old ward 80 (Hoysala Nagar) has a reported 2011 population of 35,228, not yet checked. |
+| Segregation efficiency (30%) | literature, city-wide | BBMP SWM [Overview.pdf](https://site.bbmp.gov.in/documents/Overview.pdf) ("about 30% of waste is segregated at source"); [Deccan Herald](https://www.deccanherald.com/amp/story/india%2Fkarnataka%2Fbbmp-far-behind-smaller-cities-in-sorting-trash-1124477.html) | Later estimates put it at 40–50% ([Citizen Matters](https://citizenmatters.in/poor-segregation-is-choking-bengalurus-waste-system-how-can-this-change)). Not a ward-15 figure. Checked 2026-12-08. |
+| Collection efficiency (87%) | literature, proxy | [Down To Earth, July 2023](https://www.downtoearth.org.in/news/fix-at-source-bengaluru-must-rope-in-bulk-generators-to-decentralise-waste-management-90576): door-to-door collection covers 87% of households (BBMP ward data) | Measures household coverage, not tonnage. Checked 2026-12-08. |
+| Organic fraction (82%) | literature | Ramachandra, Kulkarni, Aithal & Han (2017), *IJEWM* 20(4):346–379, [doi:10.1504/IJEWM.2017.090058](https://wgbis.ces.iisc.ac.in/energy/paper/GHG%20emissions/IJEWM200404%20RAMACHANDRA_64561.pdf) | Household waste only (1,967 households). Checked 2026-12-08. |
+| Recyclable fraction (15%) | literature, **to verify** | Same study (paper + metal + glass, from a secondary summary) | Check against the paper's composition table. |
+| Per-capita generation (0.5 kg) | literature | CPHEEO SWM Manual 2016 range | **Do not** use the IISc figure (91 g/person/day): it covers household waste only and excludes commercial waste and street sweeping. |
+| Capacities, costs | assumption | — | DWCC locations: OpenCity BBMP DWCC map (Jan 2023); capacities not found. City-wide: 164 DWCCs, ~130 TPD of recyclables sold (BBMP to NGT, via Deccan Herald; not checked). |
 | Composting emission factor | literature | IPCC 2006 Guidelines, Vol. 5 Ch. 4, Table 4.1 | — |
 | Other emission factors | assumption | — | Replace with an IPCC FOD model and LCA literature. |
+| City tonnage series | secondary, **unverified** | [data/historical/bengaluru_city_tpd.csv](../data/historical/bengaluru_city_tpd.csv) | Agencies are mixed. Build a consistent series from KSPCB annual reports to CPCB before using it for Stage 4. |
+
+### Pending downloads (OpenCity blocks automated access; download these manually)
+1. GBA final wards with population (KML, Dec 2025) and/or the draft-delimitation ward population CSV → ward 15 population.
+2. BBMP Ward-wise Public Goods table → 2011 population of old wards 58, 80, 88, 89, 112.
+3. BBMP Dry Waste Collection Centres map (Jan 2023) → DWCC locations in or near ward 15, to load as verified facilities.
+4. BBMP SWM ward microplans for the old wards (ward-level tonnage, April–May 2020).
 
 Regenerate the OSM data with:
 
