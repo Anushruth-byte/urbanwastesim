@@ -1,4 +1,4 @@
-# UrbanWasteSim — Model specification (engine v0.2.0)
+# UrbanWasteSim — Model specification (engine v0.3.0)
 
 This document is the reference for the equations, assumptions and checks implemented in
 `backend/app/simulation/`. Cite this file (and the engine version) when reporting results.
@@ -72,16 +72,54 @@ net_cost = variable + fixed − revenue
 of capacity) were added in v0.2.0. Without them, capacity and segregation would be free, and any optimiser would
 simply choose the maximum. All are modeller assumptions.
 
-## 4. Emissions (t CO₂e) — simplified per-tonne factors
+## 4. Emissions (t CO₂e)
 
 ```
-E = L·ef_lf + CI·ef_comp + RI·ef_rec + MI·ef_proc + U·ef_uncoll + C·ef_coll
+E = E_landfill + CI·ef_comp + RI·ef_rec + MI·ef_proc + U·ef_uncoll + C·ef_coll
 ```
 
 * `ef_comp` = 0.19 tCO₂e/t, derived from IPCC 2006 Vol. 5 Ch. 4 Table 4.1 defaults (4 g CH₄ and 0.3 g N₂O per
   kg of wet waste) × AR5 GWP100 (28, 265).
-* `ef_lf`, `ef_rec`, `ef_proc`, `ef_uncoll` and `ef_coll` are **modeller assumptions**. For publication, replace
-  `ef_lf` with an IPCC First-Order-Decay (FOD) landfill model calibrated to local waste composition.
+* `ef_rec`, `ef_proc`, `ef_uncoll` and `ef_coll` are **modeller assumptions**.
+
+### 4.1 Landfill methane: IPCC first-order decay (since v0.3.0)
+
+The landfilled stream is split into its degradable components. Mixed-waste processing is assumed
+not to change composition.
+
+```
+share_o = (M0_o + SO − CI) / M        share_r = (M0_r + SR − RI) / M
+L_o = compost rejects + (processing rejects + unprocessed) · share_o
+L_r = recycling rejects + (processing rejects + unprocessed) · share_r      (the rest is inert, DOC = 0)
+
+DDOCm_j = L_j · DOC_j · DOCf · MCF                          decomposable carbon deposited, j ∈ {o, r}
+E_landfill = Σ_j DDOCm_j · F · 16/12 · (1 − OX) · GWP_CH4     committed (lifetime) t CO₂e
+```
+
+The FOD time series is also computed and reported (`landfill_methane_released` per year,
+`landfill_methane_within_horizon_tco2e`):
+
+```
+stock_j(T) = stock_j(T−1) · e^(−k_j) + DDOCm_j(T)      decay starts the year after deposit
+CH4 released in T = Σ_j stock_j(T−1) · (1 − e^(−k_j)) · F · 16/12 · (1 − OX)
+```
+
+Scenario totals use the **committed** amount. Otherwise waste landfilled late in a short horizon would
+look almost free.
+
+| Symbol | Default | Status | Source |
+|---|---|---|---|
+| DOC_o | 15 % | literature | IPCC 2006 Vol. 5 Ch. 2 Table 2.4, food waste |
+| DOC_r | 30 % | assumption | paper DOC 40 % × ≈85 % paper share of the dry stream |
+| DOCf | 50 % | literature | IPCC default |
+| MCF | 60 % | literature | IPCC Table 3.1, uncategorised site (receiving site not verified) |
+| F | 50 % | literature | IPCC default |
+| OX | 0 % | literature | IPCC Table 3.2 default |
+| k_o, k_r | 0.40, 0.07 /yr | literature | IPCC Table 3.3, tropical wet (Bengaluru IMD 1991–2020 normal ≈ 1,077 mm) |
+| GWP_CH4 | 28 | literature | IPCC AR5 |
+
+With the Indiranagar inputs this gives ≈ 0.92 t CO₂e per tonne landfilled. That replaces the earlier flat
+assumption of 0.6, and the factor now falls as organics are diverted.
 
 ## 5. Landfill capacity
 
@@ -135,8 +173,23 @@ are planned for Stage 3.
 Limitation: the landfill objective doesn't count uncollected waste. The lower bound on collection stops the
 optimiser making collection worse than today, but it has no incentive to raise collection except through emissions.
 
-## 10. Tests
+## 10. Uncertainty (Monte Carlo) and sensitivity
 
-`backend/tests/test_engine.py` checks the generation formula, compounding, the mass balance (including 500
+`backend/app/simulation/uncertainty.py`, `POST /api/uncertainty`.
+
+* Each run draws every uncertain input from a triangular distribution centred on its value. The
+  half-width depends on the provenance label: verified ±5 %, literature ±15 %, assumption or synthetic ±30 %.
+  Draws are clipped to valid ranges. If the organic and recyclable fractions together exceed 100 %, both are scaled down to fit.
+  An input the user changes in the app counts as an assumption.
+* Not sampled: horizon, landfill allocation, plant capacities (decisions).
+* The same draws apply to every scenario (common random numbers), and overrides stay fixed.
+* Output: the 5th, 50th and 95th percentiles of each metric and of each improvement over the baseline; P(beats baseline) per metric;
+  P(ranks first); and the Spearman rank correlation of each input with each baseline metric (the main drivers).
+* Default: 500 runs, seed 1 (≈ 0.15 s).
+
+## 11. Tests
+
+`backend/tests/test_landfill_gas.py` checks the FOD model against the IPCC formula, the decay timing,
+the OX and MCF scaling, and the Monte Carlo reproducibility and bounds. `backend/tests/test_engine.py` checks the generation formula, compounding, the mass balance (including 500
 random parameter draws), the capacity constraints, input rejection, the monotonic response to segregation,
 landfill exceedance, ranking, and weights. `test_api.py` runs against a real PostGIS test database.

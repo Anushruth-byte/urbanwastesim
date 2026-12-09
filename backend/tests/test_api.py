@@ -109,3 +109,15 @@ def test_optimise_endpoint_and_custom_scenario(client):
     assert client.put("/api/areas/indiranagar/scenarios/S99", json={"overrides": {}}).status_code == 404
     assert client.delete("/api/areas/indiranagar/scenarios/S5").status_code == 204
     assert client.delete("/api/areas/indiranagar/scenarios/S1").status_code == 409
+
+
+def test_uncertainty_endpoint(client):
+    r = client.post("/api/uncertainty", json={"area": "indiranagar", "n": 60, "seed": 3})
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["n"] == 60 and j["scenarios"][0]["code"] == "S0"
+    st = {s["key"]: s["status"] for s in j["sampled"]}
+    assert st["organic_fraction"] == "literature"          # from area.json provenance
+    r2 = client.post("/api/uncertainty", json={"area": "indiranagar", "n": 60, "params": {"organic_fraction": 70}})
+    assert {s["key"]: s["status"] for s in r2.json()["sampled"]}["organic_fraction"] == "assumption"
+    assert client.post("/api/uncertainty", json={"area": "indiranagar", "n": 10}).status_code == 422

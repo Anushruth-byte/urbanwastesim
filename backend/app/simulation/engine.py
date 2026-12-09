@@ -23,16 +23,28 @@ Mass balance identity (checked every year):
 
 Each tonne is routed to exactly one terminal fate, so nothing is double-counted.
 Effective capacities K = nameplate (t/day) * 365 * availability.
+
+Landfill methane (IPCC 2006 Vol.5 Ch.3 first-order decay, per component j = organic, dry):
+    DDOCm_dep = W_j * DOC_j * DOCf * MCF            decomposable DOC deposited this year
+    DDOCma_T  = DDOCm_dep_T + DDOCma_{T-1} e^{-k_j} stock; decay starts the year after deposit
+    decomposed_T = DDOCma_{T-1} (1 - e^{-k_j})
+    CH4 = decomposed * F * 16/12 * (1 - OX)         x GWP100 (AR5: 28) -> t CO2e
+Scenario emissions use the committed (lifetime) CH4 of each year's deposit, so waste landfilled
+late in the horizon is not under-counted; the FOD time series (methane actually released
+within the horizon) is reported alongside.
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 from .parameters import PERCENT_KEYS, SPEC_BY_KEY
 
 DAYS = 365.0
 TOL = 1e-6
+GWP_CH4 = 28.0          # IPCC AR5 GWP100, same basis as the composting factor
+CH4_PER_C = 16.0 / 12.0
 
 
 class ParameterError(ValueError):
@@ -69,8 +81,8 @@ FLOW_KEYS = [
     "mixed_total", "processing_input", "mixed_unprocessed",
     "composted", "recycled", "recovered",
     "compost_rejects", "recycling_rejects", "processing_rejects",
-    "landfill",
-    "cost", "cost_fixed", "revenue", "net_cost", "emissions",
+    "landfill", "landfill_organic", "landfill_dry",
+    "cost", "cost_fixed", "revenue", "net_cost", "emissions", "emissions_landfill",
 ]
 # Mass flows (tonnes) - must never be negative. Money/emissions may be negative (credits/revenue).
 MASS_KEYS = FLOW_KEYS[:FLOW_KEYS.index("cost")]
@@ -85,6 +97,7 @@ class YearResult:
     landfill_cumulative: float
     landfill_exceeded: bool
     capacity_utilisation: dict[str, float]
+    landfill_methane_released: float = 0.0   # FOD: t CO2e actually emitted this year from all deposits so far
 
 
 @dataclass
@@ -107,7 +120,7 @@ class SimulationResult:
         }
 
 
-def _year_flows(G: float, q: dict[str, float]) -> tuple[dict[str, float], dict[str, float]]:
+def _year_flows(G: float, q: dict[str, float]) -> tuple[dict[str, float], dict[str, float], tuple[float, float, float]]:
     avail = q["facility_availability"]
     K_comp = q["composting_capacity_tpd"] * DAYS * avail
     K_rec = q["recycling_capacity_tpd"] * DAYS * avail
@@ -118,6 +131,8 @@ def _year_flows(G: float, q: dict[str, float]) -> tuple[dict[str, float], dict[s
     SO = C * q["organic_fraction"] * q["segregation_efficiency"]
     SR = C * q["recyclable_fraction"] * q["segregation_efficiency"]
     M0 = C - SO - SR
+    M0_org = C * q["organic_fraction"] * (1 - q["segregation_efficiency"])
+    M0_dry = C * q["recyclable_fraction"] * (1 - q["segregation_efficiency"])
 
     CI = min(SO, K_comp)
     RI = min(SR, K_rec)
@@ -134,6 +149,16 @@ def _year_flows(G: float, q: dict[str, float]) -> tuple[dict[str, float], dict[s
     unprocessed = M - MI
     L = rej_c + rej_r + rej_p + unprocessed
 
+    # composition of the landfilled stream (processing assumed composition-neutral)
+    share_org = (M0_org + o_over) / M if M > 0 else 0.0
+    share_dry = (M0_dry + r_over) / M if M > 0 else 0.0
+    L_org = rej_c + (rej_p + unprocessed) * share_org
+    L_dry = rej_r + (rej_p + unprocessed) * share_dry
+    ddoc_org = L_org * q["doc_organic"] * q["doc_f"] * q["mcf"]
+    ddoc_dry = L_dry * q["doc_recyclable"] * q["doc_f"] * q["mcf"]
+    lf_factor = q["methane_fraction"] * CH4_PER_C * (1 - q["oxidation_factor"]) * GWP_CH4
+    em_landfill = (ddoc_org + ddoc_dry) * lf_factor          # committed lifetime t CO2e
+
     variable = (C * q["cost_collection"] + CI * q["cost_composting"] + RI * q["cost_recycling"]
                 + MI * q["cost_processing"] + L * q["cost_landfill"] + (SO + SR) * q["cost_segregation"])
     # fixed cost of nameplate capacity is paid whether or not the capacity is used
@@ -141,7 +166,7 @@ def _year_flows(G: float, q: dict[str, float]) -> tuple[dict[str, float], dict[s
              + q["processing_capacity_tpd"] * q["fixed_processing"])
     cost = variable + fixed
     revenue = recycled * q["revenue_recyclables"] + composted * q["revenue_compost"]
-    emissions = (L * q["ef_landfill"] + CI * q["ef_composting"] + RI * q["ef_recycling"]
+    emissions = (em_landfill + CI * q["ef_composting"] + RI * q["ef_recycling"]
                  + MI * q["ef_processing"] + U * q["ef_uncollected"] + C * q["ef_collection"])
 
     flows = {
@@ -152,15 +177,16 @@ def _year_flows(G: float, q: dict[str, float]) -> tuple[dict[str, float], dict[s
         "mixed_total": M, "processing_input": MI, "mixed_unprocessed": unprocessed,
         "composted": composted, "recycled": recycled, "recovered": recovered,
         "compost_rejects": rej_c, "recycling_rejects": rej_r, "processing_rejects": rej_p,
-        "landfill": L,
+        "landfill": L, "landfill_organic": L_org, "landfill_dry": L_dry,
         "cost": cost, "cost_fixed": fixed, "revenue": revenue, "net_cost": cost - revenue, "emissions": emissions,
+        "emissions_landfill": em_landfill,
     }
     util = {
         "composting": CI / K_comp if K_comp > 0 else 0.0,
         "recycling": RI / K_rec if K_rec > 0 else 0.0,
         "processing": MI / K_proc if K_proc > 0 else 0.0,
     }
-    return flows, util
+    return flows, util, (ddoc_org, ddoc_dry, lf_factor)
 
 
 def check_mass_balance(f: dict[str, float]) -> float:
@@ -177,12 +203,20 @@ def simulate(params: dict[str, float]) -> SimulationResult:
     cum_landfill = 0.0
     exceeded_year: int | None = None
     warnings: list[str] = []
+    stock_org = stock_dry = 0.0
+    e_org, e_dry = math.exp(-q["k_organic"]), math.exp(-q["k_recyclable"])
+    released_total = 0.0
 
     for t in range(T):
         P = q["population"] * (1 + q["population_growth"]) ** t
         w = q["per_capita_kg"] * (1 + q["per_capita_growth"]) ** t
         G = P * w / 1000.0 * DAYS
-        flows, util = _year_flows(G, q)
+        flows, util, (dep_org, dep_dry, lf_factor) = _year_flows(G, q)
+        # FOD: last year's stock decays this year, then this year's deposit is added
+        released = (stock_org * (1 - e_org) + stock_dry * (1 - e_dry)) * lf_factor
+        stock_org = stock_org * e_org + dep_org
+        stock_dry = stock_dry * e_dry + dep_dry
+        released_total += released
 
         for k in MASS_KEYS:
             v = flows[k]
@@ -198,7 +232,7 @@ def simulate(params: dict[str, float]) -> SimulationResult:
             exceeded_year = t + 1
         for k in FLOW_KEYS:
             totals[k] += flows[k]
-        years.append(YearResult(t + 1, P, w, flows, cum_landfill, exceeded, util))
+        years.append(YearResult(t + 1, P, w, flows, cum_landfill, exceeded, util, released))
 
     G_tot = totals["generated"] or 1.0
     diverted = totals["composted"] + totals["recycled"] + totals["recovered"]
@@ -215,6 +249,8 @@ def simulate(params: dict[str, float]) -> SimulationResult:
         "collection_rate": totals["collected"] / G_tot,
         "landfill_capacity_used": cum_landfill / q["landfill_capacity_t"] if q["landfill_capacity_t"] > 0 else float("inf"),
         "cost_per_tonne_inr": totals["net_cost"] / G_tot,
+        "landfill_methane_committed_tco2e": totals["emissions_landfill"],
+        "landfill_methane_within_horizon_tco2e": released_total,
     }
 
     first = years[0]

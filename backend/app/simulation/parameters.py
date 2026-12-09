@@ -90,8 +90,27 @@ PARAM_SPECS: list[ParamSpec] = [
     ParamSpec("revenue_recyclables", "Recyclables revenue", "Cost", "INR/t", 0, 20000, 50, 2000, "assumption", _A),
     ParamSpec("revenue_compost", "Compost revenue", "Cost", "INR/t", 0, 10000, 50, 300, "assumption", _A),
     # --- emission factors (t CO2e per tonne of waste handled) --------------
-    ParamSpec("ef_landfill", "Landfill", "Emissions", "tCO2e/t", 0, 3, 0.01, 0.6, "assumption",
-              "Simplified lifetime factor for mixed MSW; replace with IPCC 2006 Vol.5 Ch.3 FOD model output"),
+    # Landfill methane is computed with the IPCC 2006 Vol.5 Ch.3 first-order-decay (FOD) model from
+    # the degradable carbon actually landfilled (organic vs dry stream), not a flat per-tonne factor.
+    ParamSpec("doc_organic", "DOC of organic waste", "Landfill gas", "%", 0, 60, 1, 15, "literature",
+              "IPCC 2006 Vol.5 Ch.2 Table 2.4 default DOC for food waste: 15% (wet weight)"),
+    ParamSpec("doc_recyclable", "DOC of dry/recyclable waste", "Landfill gas", "%", 0, 60, 1, 30, "assumption",
+              "Derived: IPCC paper DOC 40% x ~85% paper share of the dry stream (Ramachandra et al. 2017, "
+              "secondary summary; plastics/metal/glass DOC 0). Verify against the paper's composition table."),
+    ParamSpec("doc_f", "Fraction of DOC that decomposes (DOCf)", "Landfill gas", "%", 0, 100, 1, 50, "literature",
+              "IPCC 2006 Vol.5 Ch.3 default DOCf = 0.5"),
+    ParamSpec("mcf", "Methane correction factor (MCF)", "Landfill gas", "%", 0, 100, 1, 60, "literature",
+              "IPCC 2006 Vol.5 Ch.3 Table 3.1 default for uncategorised SWDS = 0.6 (managed anaerobic 1.0, "
+              "unmanaged deep 0.8, unmanaged shallow 0.4). Category of the receiving Bengaluru site not verified."),
+    ParamSpec("methane_fraction", "CH4 fraction of landfill gas (F)", "Landfill gas", "%", 0, 100, 1, 50, "literature",
+              "IPCC 2006 Vol.5 Ch.3 default F = 0.5"),
+    ParamSpec("oxidation_factor", "Cover-soil oxidation (OX)", "Landfill gas", "%", 0, 100, 1, 0, "literature",
+              "IPCC 2006 Vol.5 Ch.3 Table 3.2: 0 default; 0.1 for managed sites covered with oxidising material"),
+    ParamSpec("k_organic", "Decay rate, organic", "Landfill gas", "1/yr", 0.01, 1.0, 0.005, 0.40, "literature",
+              "IPCC 2006 Vol.5 Ch.3 Table 3.3, tropical wet (MAT>20 C, MAP>=1000 mm; Bengaluru IMD 1991-2020 "
+              "normal ~1077 mm), rapidly degrading waste: k = 0.40"),
+    ParamSpec("k_recyclable", "Decay rate, dry (paper)", "Landfill gas", "1/yr", 0.01, 1.0, 0.005, 0.07, "literature",
+              "IPCC 2006 Vol.5 Ch.3 Table 3.3, tropical wet, slowly degrading paper/textiles: k = 0.07"),
     ParamSpec("ef_composting", "Composting", "Emissions", "tCO2e/t", 0, 1, 0.01, 0.19, "literature",
               "IPCC 2006 Vol.5 Ch.4 Table 4.1 defaults (4 g CH4 + 0.3 g N2O per kg wet waste) x AR5 GWP100 (28, 265)"),
     ParamSpec("ef_recycling", "Recycling (net credit)", "Emissions", "tCO2e/t", -3, 1, 0.01, -0.5, "assumption",

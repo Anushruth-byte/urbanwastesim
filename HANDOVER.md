@@ -69,10 +69,11 @@ backend/
     engine.py              the mass-balance simulation
     scenarios.py           S0–S4 definitions + ranking/scoring
     optimise.py            NSGA-II optimiser (pymoo)
+    uncertainty.py         Monte Carlo ranges + which inputs matter most
   app/api/               REST endpoints (FastAPI)
   app/services/          loads study areas into PostGIS, builds the 100 m map grid
   scripts/fetch_osm.py   downloads OSM boundary + buildings for any area
-  tests/                 32 automated tests
+  tests/                 41 automated tests
 frontend/src/
   components/            MapView, LeftPanel (results), RightPanel (controls), Charts, OptimisePanel
   hooks/useSimulator.ts  all app state + calls to the backend
@@ -111,15 +112,16 @@ Every number in the model is labelled as one of:
 
 ## 7. Current status and what's left
 
-**Done:** map, simulation, 5 scenarios, charts, optimiser (NSGA-II), CSV export, 32 tests.
+**Done:** map, simulation, 5 scenarios, charts, optimiser (NSGA-II), CSV export, landfill methane by the IPCC
+first-order-decay model, Monte Carlo uncertainty (the **Ranges** tab), 41 tests.
 
-**Still a placeholder:** the **ward 15 population** (50,000), plus the cost figures and most emission factors.
+**Still a placeholder:** the **ward 15 population** (50,000), plus the cost figures and the non-landfill emission
+factors. The Ranges tab shows population is the input that moves every result the most.
 
 **Next steps:**
 1. Load the real ward 15 population (GBA delimitation file from OpenCity, which has to be downloaded by hand).
-2. Stage 6: Monte Carlo uncertainty (ranges like "landfill −71%, likely −60% to −78%").
-3. Stage 4: forecasting, only if reliable historical tonnage data is found.
-4. PDF report export.
+2. Stage 4: forecasting, only if reliable historical tonnage data is found.
+3. PDF report export.
 
 ## 8. Making changes (Git)
 

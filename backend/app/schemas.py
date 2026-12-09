@@ -72,3 +72,12 @@ class OptimiseRequest(BaseModel):
     landfill_within_allocation: bool = False
     budget_increase_pct: float | None = Field(None, ge=-50, le=500)
     persist: bool = True
+
+
+class UncertaintyRequest(BaseModel):
+    area: str
+    params: ParamDict = {}
+    scenarios: list[ScenarioIn] | None = None
+    weights: Weights = Weights()
+    n: int = Field(500, ge=50, le=3000)
+    seed: int = Field(1, ge=0, le=2**31 - 1)

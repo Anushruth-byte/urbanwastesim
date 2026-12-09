@@ -10,11 +10,12 @@ from sqlalchemy.orm import Session
 from .. import ENGINE_VERSION
 from ..db import get_session
 from ..models import OptimisationRun, SimulationRun
-from ..schemas import OptimiseRequest, SimulateRequest
+from ..schemas import OptimiseRequest, SimulateRequest, UncertaintyRequest
 from ..simulation.engine import ParameterError
 from ..simulation.optimise import optimise
 from ..simulation.scenarios import run_scenarios
-from .areas import default_values, get_area
+from ..simulation.uncertainty import run_uncertainty
+from .areas import area_defaults, default_values, get_area
 
 router = APIRouter(prefix="/api", tags=["simulation"])
 
@@ -40,6 +41,27 @@ def simulate(body: SimulateRequest, s: Session = Depends(get_session)):
         s.commit()
         run_id = run.id
     return {"run_id": run_id, "area": a.slug, "engine_version": ENGINE_VERSION, "base_params": base, **out}
+
+
+@router.post("/uncertainty")
+def uncertainty(body: UncertaintyRequest, s: Session = Depends(get_session)):
+    """Monte Carlo ranges for every scenario, plus the inputs that drive the baseline most."""
+    a = get_area(s, body.area)
+    specs = area_defaults(a)
+    base = {**{d["key"]: d["default"] for d in specs}, **body.params}
+    # an input the user changed in the app is their own assumption, whatever the area file says
+    statuses = {d["key"]: ("assumption" if d["key"] in body.params and body.params[d["key"]] != d["default"]
+                           else d["status"]) for d in specs}
+    if body.scenarios is not None:
+        scenarios = [sc.model_dump() for sc in body.scenarios]
+    else:
+        scenarios = [{"code": sc.code, "name": sc.name, "overrides": sc.overrides}
+                     for sc in sorted(a.scenarios, key=lambda x: x.code)]
+    try:
+        out = run_uncertainty(base, scenarios, body.weights.model_dump(), statuses, n=body.n, seed=body.seed)
+    except (ParameterError, ValueError) as e:
+        raise HTTPException(422, str(e)) from e
+    return {"area": a.slug, "engine_version": ENGINE_VERSION, **out}
 
 
 @router.post("/optimise")

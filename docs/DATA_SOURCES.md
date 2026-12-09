@@ -24,7 +24,9 @@ Every input is tagged with one of four statuses (shown in the UI as coloured bad
 | Per-capita generation (0.5 kg) | literature | CPHEEO SWM Manual 2016 range | **Do not** use the IISc figure (91 g/person/day): it covers household waste only and excludes commercial waste and street sweeping. |
 | Capacities, costs | assumption | — | DWCC locations: OpenCity BBMP DWCC map (Jan 2023); capacities not found. City-wide: 164 DWCCs, ~130 TPD of recyclables sold (BBMP to NGT, via Deccan Herald; not checked). |
 | Composting emission factor | literature | IPCC 2006 Guidelines, Vol. 5 Ch. 4, Table 4.1 | — |
-| Other emission factors | assumption | — | Replace with an IPCC FOD model and LCA literature. |
+| Landfill methane (DOC, DOCf, MCF, F, OX, k) | literature | IPCC 2006 Vol. 5 Ch. 2–3 (Tables 2.4, 3.1–3.3) | Climate zone tropical wet: Bengaluru IMD 1991–2020 normal ≈ 1,077 mm/yr. MCF 0.6 (uncategorised) until the receiving landfill's category is verified. |
+| DOC of dry stream (30%) | assumption | derived from IPCC paper DOC 40% × paper share | Verify the paper share against Ramachandra et al. (2017). |
+| Other emission factors (recycling, processing, uncollected, transport) | assumption | — | Replace with LCA literature. |
 | City tonnage series | secondary, **unverified** | [data/historical/bengaluru_city_tpd.csv](../data/historical/bengaluru_city_tpd.csv) | Agencies are mixed. Build a consistent series from KSPCB annual reports to CPCB before using it for Stage 4. |
 
 ### Pending downloads (OpenCity blocks automated access; download these manually)

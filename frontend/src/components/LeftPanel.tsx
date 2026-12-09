@@ -7,8 +7,9 @@ import { fmtCO2, fmtINR, fmtPct, fmtSigned, fmtTonnes, scenarioColor } from '../
 import { Bar, Panel, SectionTitle } from './ui'
 import { FateChart, LandfillChart, MassBalanceSankey } from './Charts'
 import { OptimisePanel } from './OptimisePanel'
+import { UncertaintyPanel } from './UncertaintyPanel'
 
-type Tab = 'ranking' | 'charts' | 'compare' | 'optimise'
+type Tab = 'ranking' | 'charts' | 'compare' | 'optimise' | 'uncertainty'
 
 export function LeftPanel({ sim, onSources, mobileOpen }: { sim: Sim; onSources: () => void; mobileOpen: boolean }) {
   const [tab, setTab] = useState<Tab>('ranking')
@@ -69,7 +70,7 @@ export function LeftPanel({ sim, onSources, mobileOpen }: { sim: Sim; onSources:
             <Kpi icon={<IndianRupee size={13} />} label="Net operating cost" value={fmtINR(shown.result.kpis.total_net_cost_inr)}
               sub={`${fmtINR(shown.result.kpis.cost_per_tonne_inr)}/t`} delta={rel(shown, base, 'total_net_cost_inr')} />
             <Kpi icon={<Flame size={13} />} label="Net GHG emissions" value={fmtCO2(shown.result.kpis.total_emissions_tco2e)} wide
-              sub="Simplified emission factors — see sources" delta={rel(shown, base, 'total_emissions_tco2e')} />
+              sub="Landfill CH₄ by IPCC first-order decay" delta={rel(shown, base, 'total_emissions_tco2e')} />
           </div>
           {shown.result.warnings.length > 0 && (
             <ul className="mt-2 space-y-0.5">
@@ -86,9 +87,9 @@ export function LeftPanel({ sim, onSources, mobileOpen }: { sim: Sim; onSources:
       {res && (
         <>
           <div className="flex gap-0.5 border-b border-white/[0.06] px-2 pt-1">
-            {([['ranking', 'Ranking'], ['charts', 'Charts'], ['compare', 'Comparison'], ['optimise', 'Optimise']] as [Tab, string][]).map(([k, l]) => (
+            {([['ranking', 'Ranking'], ['charts', 'Charts'], ['compare', 'Comparison'], ['optimise', 'Optimise'], ['uncertainty', 'Ranges']] as [Tab, string][]).map(([k, l]) => (
               <button key={k} onClick={() => setTab(k)}
-                className={`relative px-2.5 py-2 text-[11.5px] font-medium transition ${tab === k ? 'text-white' : 'text-slate-500 hover:text-slate-300'}`}>
+                className={`relative px-2 py-2 text-[11.5px] font-medium transition ${tab === k ? 'text-white' : 'text-slate-500 hover:text-slate-300'}`}>
                 {l}
                 {tab === k && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded bg-blue-500" />}
               </button>
@@ -105,6 +106,7 @@ export function LeftPanel({ sim, onSources, mobileOpen }: { sim: Sim; onSources:
             )}
             {tab === 'compare' && <Comparison sim={sim} scenarios={res.scenarios} runId={res.run_id} />}
             {tab === 'optimise' && <OptimisePanel sim={sim} />}
+            {tab === 'uncertainty' && <UncertaintyPanel sim={sim} />}
           </div>
         </>
       )}

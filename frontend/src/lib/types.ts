@@ -186,3 +186,26 @@ export interface OptimiseResponse {
   hypervolume_normalised?: number
   scenario_dominance?: { code: string; name: string; objectives: Objectives; dominated_by: number }[]
 }
+
+export type Pct = { p5: number; p50: number; p95: number; mean: number }
+export type MetricKey = 'cost' | 'landfill' | 'emissions'
+
+export interface UncertaintyResponse {
+  area: string
+  engine_version: string
+  n: number
+  seed: number
+  method: string
+  rel_width: Record<string, number>
+  sampled: { key: string; label: string; unit: string; status: string; value: number; low: number; high: number }[]
+  scenarios: {
+    code: string
+    name: string
+    kpis: Record<MetricKey, Pct>
+    improvement: Record<MetricKey, Pct>
+    prob_better: Record<MetricKey, number>
+    score: Pct
+    prob_rank_first: number
+  }[]
+  drivers: Record<MetricKey, { key: string; label: string; status: string; rho: number }[]>
+}

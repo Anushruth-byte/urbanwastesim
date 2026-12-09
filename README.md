@@ -24,7 +24,7 @@ one or two study areas at a time, and more can be added without code changes.
 | 3 | Heatmap, grid overlays, hotspots, GeoJSON import, hypothetical facilities | ◐ partial (no routes yet) |
 | 4 | Forecasting (baseline, linear regression, MAE/RMSE/MAPE) | ⏳ |
 | 5 | NSGA-II optimisation (pymoo), Pareto front, save a plan as scenario S5 | ✅ |
-| 6 | Monte Carlo uncertainty | ⏳ |
+| 6 | Monte Carlo uncertainty + sensitivity (“Ranges” tab); IPCC FOD landfill methane | ✅ |
 | 7 | PDF reports, full Docker verification | ◐ (CSV export and Docker files done) |
 
 ## Architecture
@@ -94,6 +94,7 @@ cd frontend && npx tsc -b --noEmit                 # type-check
 | GET/PUT | `/api/areas/{slug}/scenarios[/{code}]` | Scenario overrides |
 | POST | `/api/simulate` | Run all scenarios, then rank and persist the run |
 | POST | `/api/optimise` | NSGA-II Pareto front (cost × landfill × emissions) |
+| POST | `/api/uncertainty` | Monte Carlo ranges per scenario + main drivers (Spearman) |
 | GET | `/api/runs/{id}/export.csv` | Year-by-year CSV of every flow |
 
 Interactive docs are at `/docs` (FastAPI).
