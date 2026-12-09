@@ -115,11 +115,12 @@ Every number in the model is labelled as one of:
 **Done:** map, simulation, 5 scenarios, charts, optimiser (NSGA-II), CSV export, landfill methane by the IPCC
 first-order-decay model, Monte Carlo uncertainty (the **Ranges** tab), 41 tests.
 
-**Still a placeholder:** the **ward 15 population** (50,000), plus the cost figures and the non-landfill emission
-factors. The Ranges tab shows population is the input that moves every result the most.
+**Population:** 19,324 from the GBA ward delimitation (Dec 2025), which uses the 2011 Census count, so it is not
+projected to today. **Still placeholders:** the existing plant capacities, the cost figures and the non-landfill
+emission factors.
 
 **Next steps:**
-1. Load the real ward 15 population (GBA delimitation file from OpenCity, which has to be downloaded by hand).
+1. Find the real capacities of the composting, recycling (DWCC) and processing facilities serving Indiranagar.
 2. Stage 4: forecasting, only if reliable historical tonnage data is found.
 3. PDF report export.
 

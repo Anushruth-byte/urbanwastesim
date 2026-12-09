@@ -16,7 +16,7 @@ Every input is tagged with one of four statuses (shown in the UI as coloured bad
 | Boundary | verified (OSM) | OpenStreetMap relation [19883335](https://www.openstreetmap.org/relation/19883335): `boundary=administrative`, `admin_level=10`, `local_authority:IN=ward`, `ward=15` (Bengaluru Central City Corporation) | 3.10 km². Cross-check against the official GBA ward map before publication. |
 | Buildings | verified (OSM) | 3,213 OSM building ways (Overpass API) | Coverage is incomplete: 230 of 380 grid cells contain mapped buildings. |
 | Waste amenities | OSM-tagged, **unverified** | 2 × `amenity=recycling` nodes | Not verified by BBMP/GBA; displayed but not used in the simulation. |
-| Population | **assumption (placeholder)** | — | 50,000 placeholder. Resolve from the GBA delimitation (Notification 289 BBS 2025, 19-11-2025): read the ward 15 population from OpenCity's final-wards KML or CSV. Note that the Indiranagar/New Thippasandra boundary changed after objections. Old ward 80 (Hoysala Nagar) has a reported 2011 population of 35,228, not yet checked. |
+| Population (19,324) | literature | GBA Final Wards Map With Population, Dec 2025 (OpenCity), Central ward 15 `TOT_P` | 2011 Census count re-aggregated to the 2025 ward; no projection applied. Official ward 2.98 km² vs OSM boundary 3.10 km² (IoU 0.96). Raw file in `data/raw/`. Retrieved 2026-12-09. |
 | Segregation efficiency (30%) | literature, city-wide | BBMP SWM [Overview.pdf](https://site.bbmp.gov.in/documents/Overview.pdf) ("about 30% of waste is segregated at source"); [Deccan Herald](https://www.deccanherald.com/amp/story/india%2Fkarnataka%2Fbbmp-far-behind-smaller-cities-in-sorting-trash-1124477.html) | Later estimates put it at 40–50% ([Citizen Matters](https://citizenmatters.in/poor-segregation-is-choking-bengalurus-waste-system-how-can-this-change)). Not a ward-15 figure. Checked 2026-12-08. |
 | Collection efficiency (87%) | literature, proxy | [Down To Earth, July 2023](https://www.downtoearth.org.in/news/fix-at-source-bengaluru-must-rope-in-bulk-generators-to-decentralise-waste-management-90576): door-to-door collection covers 87% of households (BBMP ward data) | Measures household coverage, not tonnage. Checked 2026-12-08. |
 | Organic fraction (82%) | literature | Ramachandra, Kulkarni, Aithal & Han (2017), *IJEWM* 20(4):346–379, [doi:10.1504/IJEWM.2017.090058](https://wgbis.ces.iisc.ac.in/energy/paper/GHG%20emissions/IJEWM200404%20RAMACHANDRA_64561.pdf) | Household waste only (1,967 households). Checked 2026-12-08. |
@@ -30,7 +30,7 @@ Every input is tagged with one of four statuses (shown in the UI as coloured bad
 | City tonnage series | secondary, **unverified** | [data/historical/bengaluru_city_tpd.csv](../data/historical/bengaluru_city_tpd.csv) | Agencies are mixed. Build a consistent series from KSPCB annual reports to CPCB before using it for Stage 4. |
 
 ### Pending downloads (OpenCity blocks automated access; download these manually)
-1. GBA final wards with population (KML, Dec 2025) and/or the draft-delimitation ward population CSV → ward 15 population.
+1. ~~GBA final wards with population (KML, Dec 2025)~~ done: ward 15 = 19,324.
 2. BBMP Ward-wise Public Goods table → 2011 population of old wards 58, 80, 88, 89, 112.
 3. BBMP Dry Waste Collection Centres map (Jan 2023) → DWCC locations in or near ward 15, to load as verified facilities.
 4. BBMP SWM ward microplans for the old wards (ward-level tonnage, April–May 2020).

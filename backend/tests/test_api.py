@@ -44,7 +44,8 @@ def test_seeded_indiranagar(client):
     d = client.get("/api/areas/indiranagar").json()
     assert d["boundary"]["geometry"]["type"] == "MultiPolygon"
     pop = next(p for p in d["parameters"] if p["key"] == "population")
-    assert pop["status"] == "assumption"
+    assert pop["default"] == 19324 and pop["status"] == "literature"   # GBA ward 15, 2011 Census base
+    assert "GBA" in pop["source"]
 
 
 def test_grid_shares_sum_to_one(client):
